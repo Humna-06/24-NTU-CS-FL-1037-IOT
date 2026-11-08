@@ -1,27 +1,34 @@
 #include <Arduino.h>
 
-#define DAC_PIN 26
-#define FADE_DELAY_MS 20
+#define DAC_PIN 25
+#define PWM_PIN 16
+#define PWM_FREQ 5000
+#define PWM_RES 8
+#define PWM_CHANNEL 0
 
 void setup()
 {
     Serial.begin(115200);
-    Serial.println("Program 2: gradual DAC fade on GPIO25");
+
+#if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
+    ledcAttach(PWM_PIN, PWM_FREQ, PWM_RES);
+#else
+    ledcSetup(PWM_CHANNEL, PWM_FREQ, PWM_RES);
+    ledcAttachPin(PWM_PIN, PWM_CHANNEL);
+#endif
+
+    Serial.println("GPIO25 = DAC at 128, GPIO16 = PWM at duty 128");
 }
 
 void loop()
 {
-    // fade up: 0 -> 255
-    for (int value = 0; value <= 255; value++)
-    {
-        dacWrite(DAC_PIN, value);
-        delay(FADE_DELAY_MS);
-    }
+    dacWrite(DAC_PIN, 128);
 
-    // fade down: 255 -> 0
-    for (int value = 255; value >= 0; value--)
-    {
-        dacWrite(DAC_PIN, value);
-        delay(FADE_DELAY_MS);
-    }
+#if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
+    ledcWrite(PWM_PIN, 128);
+#else
+    ledcWrite(PWM_CHANNEL, 128);
+#endif
+
+    delay(1000);
 }
